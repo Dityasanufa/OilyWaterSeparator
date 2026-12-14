@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Oily Water Separator (OWS) Simulator - MARPOL Annex I</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Three.js & OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <!-- Kanvas 3D Utama -->
+  <div id="canvas-container"></div>
+
+  <!-- Header & Indikator Status MARPOL -->
+  <header class="hud-header">
+    <div class="brand">
+      <span class="badge-marpol">MARPOL 73/78 ANNEX I</span>
+      <h1>3D OILY WATER SEPARATOR (OWS) SIMULATOR</h1>
+      <p>Two-Stage Gravity & Coalescer Filtration System (15 ppm Standard)</p>
+    </div>
+
+    <div class="header-actions">
+      <div id="alarm-banner" class="alarm-box normal">
+        <span class="led"></span>
+        <div>
+          <div class="alarm-title">OCM 15 PPM MONITOR</div>
+          <div id="alarm-status-text" class="alarm-sub">NORMAL - OVERBOARD OPEN</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panel Telemetri Kiri -->
+  <aside class="hud-panel left-panel">
+    <h2>TELEMETRI & SENSOR</h2>
+
+    <div class="metric-card highlight-ppm" id="ppm-card">
+      <div class="metric-label">Oil Content Meter (Discharge)</div>
+      <div class="metric-value"><span id="val-ppm">4.2</span> <small>ppm</small></div>
+      <div class="ppm-bar-bg">
+        <div id="ppm-bar-fill" class="ppm-bar-fill"></div>
+        <div class="ppm-limit-marker" title="Batas MARPOL 15 ppm"></div>
+      </div>
+      <div class="metric-hint">Batas Maksimal Laut: <strong>15.0 ppm</strong></div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-item">
+        <span>3-Way Valve</span>
+        <strong id="val-valve" class="status-green">OVERBOARD</strong>
+      </div>
+      <div class="metric-item">
+        <span>Flow Rate</span>
+        <strong id="val-flow">2.5 m³/h</strong>
+      </div>
+      <div class="metric-item">
+        <span>Suhu Stage 1</span>
+        <strong id="val-temp">48.0 °C</strong>
+      </div>
+      <div class="metric-item">
+        <span>Kondisi Filter</span>
+        <strong id="val-filter">96%</strong>
+      </div>
+      <div class="metric-item">
+        <span>Oil Dome 1</span>
+        <strong id="val-dome1">18%</strong>
+      </div>
+      <div class="metric-item">
+        <span>Oil Dome 2</span>
+        <strong id="val-dome2">12%</strong>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <h3>LEGENDA ALIRAN & PARTIKEL</h3>
+      <ul>
+        <li><span class="dot bilge"></span> Oily Bilge Water (Inlet)</li>
+        <li><span class="dot oil"></span> Separated Oil Droplets / Layer</li>
+        <li><span class="dot water"></span> Clean Water (&lt; 15 ppm)</li>
+        <li><span class="dot recirc"></span> Recirculation / Reject Line</li>
+        <li><span class="dot sludge"></span> Heavy Sludge (Bottom)</li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- Panel Kontrol Kanan -->
+  <aside class="hud-panel right-panel">
+    <h2>KONTROL OPERASI</h2>
+
+    <div class="control-row">
+      <button id="btn-power" class="btn btn-power active">SYSTEM: RUNNING</button>
+      <button id="btn-xray" class="btn btn-secondary">X-RAY: ON</button>
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <label for="slider-inlet-ppm">Konsentrasi Minyak Inlet</label>
+        <span id="lbl-inlet-ppm">2500 ppm</span>
+      </div>
+      <input type="range" id="slider-inlet-ppm" min="200" max="15000" step="100" value="2500" />
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <label for="slider-flow">Laju Pompa (Feed Pump)</label>
+        <span id="lbl-flow">2.5 m³/h</span>
+      </div>
+      <input type="range" id="slider-flow" min="0.5" max="5.0" step="0.1" value="2.5" />
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <label for="slider-heater">Heater Stage 1 (Viskositas)</label>
+        <span id="lbl-heater">48 °C</span>
+      </div>
+      <input type="range" id="slider-heater" min="20" max="75" step="1" value="48" />
+    </div>
+
+    <div class="action-buttons">
+      <button id="btn-drain-oil" class="btn btn-warning">Drain Oil Domes (Ke Sludge Tank)</button>
+      <button id="btn-clean-filter" class="btn btn-info">Backflush / Ganti Filter Coalescer</button>
+      <button id="btn-simulate-fault" class="btn btn-danger">Simulasi Emulsi / Sabun (High PPM)</button>
+    </div>
+
+    <div class="camera-presets">
+      <span class="preset-label">Sudut Kamera:</span>
+      <div class="preset-btns">
+        <button class="btn-cam" data-cam="overview">Overview</button>
+        <button class="btn-cam" data-cam="stage1">Stage 1</button>
+        <button class="btn-cam" data-cam="stage2">Stage 2</button>
+        <button class="btn-cam" data-cam="ocm">OCM & Valve</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Tooltip Interaktif Hover Komponen 3D -->
+  <div id="component-tooltip" class="tooltip hidden">
+    <h4 id="tooltip-title">Komponen</h4>
+    <p id="tooltip-desc">Deskripsi komponen</p>
+  </div>
+
+  <!-- Panduan Singkat di Bawah -->
+  <footer class="hud-footer">
+    <span>🖱️ Klik Kiri + Geser: Putar | Scroll: Zoom | Klik Kanan + Geser: Geser Posisi | Arahkan kursor ke komponen 3D untuk detail</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
